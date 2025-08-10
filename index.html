@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snow Mountain DeFi - Stake WMON/GMON</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/web3@1.5.2/dist/web3.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: #0b1120;
+            background-image: url('https://placehold.co/1000x1000');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: #f8fafc;
+            min-height: 100vh;
+        }
+        
+        .hero-overlay {
+            background: rgba(11, 17, 32, 0.85);
+            backdrop-filter: blur(5px);
+        }
+        
+        .card-blur {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .token-selector.active {
+            background: rgba(56, 182, 255, 0.2);
+            border-color: #38b6ff;
+        }
+        
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        
+        .connect-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body>
+    <div class="hero-overlay min-h-screen w-full">
+        <div class="container mx-auto px-4 py-12">
+            <!-- Header -->
+            <header class="flex justify-between items-center mb-12">
+                <div class="flex items-center space-x-2">
+                    <img src="https://placehold.co/40x40" alt="Snow Mountain DeFi logo - mountain icon with snow caps" class="rounded-full" />
+                    <h1 class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">
+                        SnowDeFi
+                    </h1>
+                </div>
+                
+                <div class="flex items-center space-x-3">
+                    <button id="connect-metamask" class="connect-btn bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-all duration-200">
+                        Connect MetaMask
+                    </button>
+                    <button id="connect-okx" class="connect-btn bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg font-medium transition-all duration-200">
+                        Connect OKX
+                    </button>
+                    <div id="wallet-info" class="hidden items-center space-x-2 text-sm">
+                        <div class="h-2 w-2 rounded-full bg-green-500 animate-pulse"></div>
+                        <span id="wallet-address" class="font-mono">0x123...456</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content -->
+            <main class="max-w-2xl mx-auto">
+                <div class="card-blur rounded-2xl p-8 shadow-lg">
+                    <div class="text-center mb-8">
+                        <h2 class="text-3xl font-bold mb-2">Stake Your Tokens</h2>
+                        <p class="text-gray-300">Earn rewards by staking WMON or GMON tokens</p>
+                    </div>
+
+                    <!-- Wallet Balance -->
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <div class="bg-gray-800 bg-opacity-50 rounded-xl p-4">
+                            <div class="flex justify-between items-center mb-2">
+                                <p class="text-gray-400 text-sm">WMON Balance</p>
+                                <div class="flex space-x-1 text-xs">
+                                    <button class="max-btn px-2 py-1 rounded bg-gray-700 hover:bg-gray-600">MAX</button>
+                                </div>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <input 
+                                    type="number" 
+                                    id="wmon-amount" 
+                                    placeholder="0.0" 
+                                    class="w-full bg-transparent text-2xl outline-none"
+                                />
+                                <span class="text-lg font-medium">WMON</span>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gray-800 bg-opacity-50 rounded-xl p-4">
+                            <div class="flex justify-between items-center mb-2">
+                                <p class="text-gray-400 text-sm">GMON Balance</p>
+                                <div class="flex space-x-1 text-xs">
+                                    <button class="max-btn px-2 py-1 rounded bg-gray-700 hover:bg-gray-600">MAX</button>
+                                </div>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <input 
+                                    type="number" 
+                                    id="gmon-amount" 
+                                    placeholder="0.0" 
+                                    class="w-full bg-transparent text-2xl outline-none"
+                                />
+                                <span class="text-lg font-medium">GMON</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Token Selector -->
+                    <div class="flex justify-center space-x-2 mb-8">
+                        <button id="wmon-btn" class="token-selector active px-6 py-2 rounded-full border border-gray-600">
+                            <span>WMON</span>
+                        </button>
+                        <button id="gmon-btn" class="token-selector px-6 py-2 rounded-full border border-gray-600">
+                            <span>GMON</span>
+                        </button>
+                    </div>
+
+                    <!-- Main Action -->
+                    <div class="space-y-4 mb-6">
+                        <button id="approve-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold transition-all">
+                            Approve
+                        </button>
+                        <button id="stake-btn" class="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl font-bold transition-all">
+                            Stake Tokens
+                        </button>
+                        <button id="unstake-btn" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white py-3 rounded-xl font-bold transition-all">
+                            Unstake Tokens
+                        </button>
+                    </div>
+
+                    <!-- Staking Info -->
+                    <div class="mt-8">
+                        <div class="flex justify-between py-3 border-b border-gray-700">
+                            <p class="text-gray-400">Your Staked Balance</p>
+                            <p id="staked-balance" class="font-medium">0.0 WMON</p>
+                        </div>
+                        <div class="flex justify-between py-3 border-b border-gray-700">
+                            <p class="text-gray-400">Rewards Earned</p>
+                            <p id="rewards" class="font-medium">0.0 WMON</p>
+                        </div>
+                        <div class="flex justify-between py-3 border-b border-gray-700">
+                            <p class="text-gray-400">APY</p>
+                            <p class="font-medium text-green-400">15.25%</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transaction History -->
+                <div class="card-blur rounded-2xl p-6 mt-6">
+                    <h3 class="font-bold text-lg mb-4">Recent Transactions</h3>
+                    <div id="tx-history" class="space-y-3 text-sm">
+                        <div class="px-4 py-3 rounded-lg animate-pulse bg-gray-800 h-10"></div>
+                        <div class="px-4 py-3 rounded-lg animate-pulse bg-gray-800 h-10"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // Token and contract addresses (example addresses - replace with real ones)
+        const WMON_ADDRESS = '0x26ED321dff0E59d10544253E0Cdb56FE6aa8BA12';
+        const GMON_ADDRESS = '0x2051717b8c820919Dc23dF077AAddEf2E80F34A8';
+        const STAKING_CONTRACT = '0x172fb225d567f98828c793154849B0ef94829BF3';
+        
+        // Token ABIs (simplified versions)
+        const ERC20_ABI = [
+	{
+		"inputs": [
+			{
+				"internalType": "uint256",
+				"name": "amountA",
+				"type": "uint256"
+			},
+			{
+				"internalType": "uint256",
+				"name": "amountB",
+				"type": "uint256"
+			}
+		],
+		"name": "stake",
+		"outputs": [],
+		"stateMutability": "nonpayable",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "address",
+				"name": "_tokenA",
+				"type": "address"
+			},
+			{
+				"internalType": "address",
+				"name": "_tokenB",
+				"type": "address"
+			}
+		],
+		"stateMutability": "nonpayable",
+		"type": "constructor"
+	},
+	{
+		"anonymous": false,
+		"inputs": [
+			{
+				"indexed": true,
+				"internalType": "address",
+				"name": "user",
+				"type": "address"
+			},
+			{
+				"indexed": false,
+				"internalType": "uint256",
+				"name": "amountA",
+				"type": "uint256"
+			},
+			{
+				"indexed": false,
+				"internalType": "uint256",
+				"name": "amountB",
+				"type": "uint256"
+			}
+		],
+		"name": "Staked",
+		"type": "event"
+	},
+	{
+		"inputs": [],
+		"name": "unstake",
+		"outputs": [],
+		"stateMutability": "nonpayable",
+		"type": "function"
+	},
+	{
+		"anonymous": false,
+		"inputs": [
+			{
+				"indexed": true,
+				"internalType": "address",
+				"name": "user",
+				"type": "address"
+			},
+			{
+				"indexed": false,
+				"internalType": "uint256",
+				"name": "amountA",
+				"type": "uint256"
+			},
+			{
+				"indexed": false,
+				"internalType": "uint256",
+				"name": "amountB",
+				"type": "uint256"
+			}
+		],
+		"name": "Unstaked",
+		"type": "event"
+	},
+	{
+		"inputs": [],
+		"name": "getSalt",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "getUniqueHash",
+		"outputs": [
+			{
+				"internalType": "bytes32",
+				"name": "",
+				"type": "bytes32"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "address",
+				"name": "",
+				"type": "address"
+			}
+		],
+		"name": "lastStakeTime",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "owner",
+		"outputs": [
+			{
+				"internalType": "address",
+				"name": "",
+				"type": "address"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "address",
+				"name": "",
+				"type": "address"
+			}
+		],
+		"name": "stakeBalanceA",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "address",
+				"name": "",
+				"type": "address"
+			}
+		],
+		"name": "stakeBalanceB",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "tokenA",
+		"outputs": [
+			{
+				"internalType": "contract IERC20",
+				"name": "",
+				"type": "address"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "tokenB",
+		"outputs": [
+			{
+				"internalType": "contract IERC20",
+				"name": "",
+				"type": "address"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "totalStakedA",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "totalStakedB",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "address",
+				"name": "user",
+				"type": "address"
+			}
+		],
+		"name": "viewReward",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "rewardA",
+				"type": "uint256"
+			},
+			{
+				"internalType": "uint256",
+				"name": "rewardB",
+				"type": "uint256"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	}
+];
+        
+        const STAKING_ABI = [
+            {
+                "constant": false,
+                "inputs": [
+                    {"name": "amount", "type": "uint256"},
+                    {"name": "token", "type": "address"}
+                ],
+                "name": "stake",
+                "outputs": [],
+                "payable": false,
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "constant": false,
+                "inputs": [
+                    {"name": "amount", "type": "uint256"},
+                    {"name": "token", "type": "address"}
+                ],
+                "name": "unstake",
+                "outputs": [],
+                "payable": false,
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "constant": true,
+                "inputs": [
+                    {"name": "user", "type": "address"},
+                    {"name": "token", "type": "address"}
+                ],
+                "name": "getStakedBalance",
+                "outputs": [{"name": "", "type": "uint256"}],
+                "payable": false,
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "constant": true,
+                "inputs": [
+                    {"name": "user", "type": "address"},
+                    {"name": "token", "type": "address"}
+                ],
+                "name": "getRewards",
+                "outputs": [{"name": "", "type": "uint256"}],
+                "payable": false,
+                "stateMutability": "view",
+                "type": "function"
+            }
+        ];
+        
+        // Global variables
+        let web3;
+        let currentProvider;
+        let selectedToken = WMON_ADDRESS;
+        let connectedAddress = null;
+        
+        // DOM Elements
+        const connectMetamaskBtn = document.getElementById('connect-metamask');
+        const connectOkxBtn = document.getElementById('connect-okx');
+        const walletInfo = document.getElementById('wallet-info');
+        const walletAddress = document.getElementById('wallet-address');
+        const wmonBtn = document.getElementById('wmon-btn');
+        const gmonBtn = document.getElementById('gmon-btn');
+        const wmonAmount = document.getElementById('wmon-amount');
+        const gmonAmount = document.getElementById('gmon-amount');
+        const stakedBalance = document.getElementById('staked-balance');
+        const rewards = document.getElementById('rewards');
+        const approveBtn = document.getElementById('approve-btn');
+        const stakeBtn = document.getElementById('stake-btn');
+        const unstakeBtn = document.getElementById('unstake-btn');
+        const txHistory = document.getElementById('tx-history');
+        
+        // Initialize the application
+        async function init() {
+            // Check if Web3 is injected
+            if (window.ethereum) {
+                currentProvider = window.ethereum;
+                web3 = new Web3(currentProvider);
+                
+                try {
+                    // Request account access
+                    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                    handleAccountsChanged(accounts);
+                } catch (error) {
+                    console.error("User denied account access", error);
+                }
+                
+                // Listen for account changes
+                window.ethereum.on('accountsChanged', handleAccountsChanged);
+            } else {
+                console.log("No Web3 provider detected");
+            }
+            
+            setupEventListeners();
+        }
+        
+        // Set up event listeners
+        function setupEventListeners() {
+            // Wallet connection
+            connectMetamaskBtn.addEventListener('click', connectWallet);
+            connectOkxBtn.addEventListener('click', connectWallet);
+            
+            // Token selection
+            wmonBtn.addEventListener('click', () => selectToken('wmon'));
+            gmonBtn.addEventListener('click', () => selectToken('gmon'));
+            
+            // Token actions
+            approveBtn.addEventListener('click', approveToken);
+            stakeBtn.addEventListener('click', stakeToken);
+            unstakeBtn.addEventListener('click', unstakeToken);
+            
+            // Max buttons
+            document.querySelectorAll('.max-btn').forEach(btn => {
+                btn.addEventListener('click', setMaxAmount);
+            });
+        }
+        
+        // Handle account changes
+        function handleAccountsChanged(accounts) {
+            if (accounts.length === 0) {
+                // Disconnected
+                connectedAddress = null;
+                walletInfo.classList.add('hidden');
+                console.log('Wallet disconnected');
+            } else {
+                // Connected
+                connectedAddress = accounts[0];
+                walletInfo.classList.remove('hidden');
+                walletAddress.textContent = `${connectedAddress.substring(0, 6)}...${connectedAddress.substring(38)}`;
+                console.log('Connected account:', connectedAddress);
+                
+                // Update balances
+                updateBalances();
+            }
+        }
+        
+        // Connect wallet
+        async function connectWallet() {
+            if (!window.ethereum) {
+                alert('Please install MetaMask or OKX Wallet to use this dApp!');
+                return;
+            }
+            
+            try {
+                const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                handleAccountsChanged(accounts);
+            } catch (error) {
+                console.error("Failed to connect wallet:", error);
+            }
+        }
+        
+        // Select token (WMON or GMON)
+        function selectToken(token) {
+            if (token === 'wmon') {
+                selectedToken = WMON_ADDRESS;
+                wmonBtn.classList.add('active');
+                gmonBtn.classList.remove('active');
+                stakedBalance.textContent = '0.0 WMON';
+            } else {
+                selectedToken = GMON_ADDRESS;
+                wmonBtn.classList.remove('active');
+                gmonBtn.classList.add('active');
+                stakedBalance.textContent = '0.0 GMON';
+            }
+            
+            // Update displayed rewards
+            if (connectedAddress) updateBalances();
+        }
+        
+        // Set max amount in input
+        function setMaxAmount(e) {
+            if (!connectedAddress) {
+                alert('Please connect your wallet first');
+                return;
+            }
+            
+            const parentDiv = e.target.closest('.bg-gray-800');
+            const input = parentDiv.querySelector('input');
+            
+            if (parentDiv.id.includes('wmon') || parentDiv.querySelector('span').textContent === 'WMON') {
+                // In a real app, we would get the actual balance
+                input.value = '1000'; // Mock balance
+            } else {
+                input.value = '500'; // Mock balance
+            }
+        }
+        
+        // Update token balances
+        async function updateBalances() {
+            if (!connectedAddress) return;
+            
+            try {
+                // Get token balances
+                const wmonContract = new web3.eth.Contract(ERC20_ABI, WMON_ADDRESS);
+                const gmonContract = new web3.eth.Contract(ERC20_ABI, GMON_ADDRESS);
+                const stakingContract = new web3.eth.Contract(STAKING_ABI, STAKING_CONTRACT);
+                
+                // In a real app, we would await these calls
+                // const wmonBal = await wmonContract.methods.balanceOf(connectedAddress).call();
+                // const gmonBal = await gmonContract.methods.balanceOf(connectedAddress).call();
+                // const stakedBal = await stakingContract.methods.getStakedBalance(connectedAddress, selectedToken).call();
+                // const reward = await stakingContract.methods.getRewards(connectedAddress, selectedToken).call();
+                
+                // Mock data for demo
+                const wmonBal = '1000000000000000000000'; // 1000 WMON
+                const gmonBal = '500000000000000000000';  // 500 GMON
+                const stakedBal = selectedToken === WMON_ADDRESS ? '250000000000000000000' : '100000000000000000000';
+                const reward = '10000000000000000000'; // 10 tokens
+                
+                // Format and display balances
+                wmonAmount.placeholder = web3.utils.fromWei(wmonBal, 'ether');
+                gmonAmount.placeholder = web3.utils.fromWei(gmonBal, 'ether');
+                stakedBalance.textContent = `${web3.utils.fromWei(stakedBal, 'ether')} ${selectedToken === WMON_ADDRESS ? 'WMON' : 'GMON'}`;
+                rewards.textContent = `${web3.utils.fromWei(reward, 'ether')} ${selectedToken === WMON_ADDRESS ? 'WMON' : 'GMON'}`;
+                
+            } catch (error) {
+                console.error("Error fetching balances:", error);
+            }
+        }
+        
+        // Approve token spending
+        async function approveToken() {
+            if (!connectedAddress) {
+                alert('Please connect your wallet first');
+                return;
+            }
+            
+            const amountInput = selectedToken === WMON_ADDRESS ? wmonAmount : gmonAmount;
+            const amount = amountInput.value;
+            
+            if (!amount || isNaN(amount) || amount <= 0) {
+                alert('Please enter a valid amount');
+                return;
+            }
+            
+            try {
+                const tokenContract = new web3.eth.Contract(ERC20_ABI, selectedToken);
+                const amountInWei = web3.utils.toWei(amount, 'ether');
+                
+                // Mock transaction - in a real app, this would send an actual transaction
+                console.log(`Approving ${amount} ${selectedToken === WMON_ADDRESS ? 'WMON' : 'GMON'} for staking contract...`);
+                
+                // In a real app:
+                // await tokenContract.methods.approve(STAKING_CONTRACT, amountInWei)
+                //     .send({ from: connectedAddress });
+                
+                addTxToHistory('approve', amount, selectedToken === WMON_ADDRESS ? 'WMON' : 'GMON');
+                alert('Approval successful! You can now stake your tokens.');
+                
+            } catch (error) {
+                console.error("Approval failed:", error);
+                alert('Approval failed. See console for details.');
+            }
+        }
+        
+        // Stake tokens
+        async function stakeToken() {
+            if (!connectedAddress) {
+                alert('Please connect your wallet first');
+                return;
+            }
+            
+            const amountInput = selectedToken === WMON_ADDRESS ? wmonAmount : gmonAmount;
+            const amount = amountInput.value;
+            
+            if (!amount || isNaN(amount) || amount <= 0) {
+                alert('Please enter a valid amount');
+                return;
+            }
+            
+            try {
+                const stakingContract = new web3.eth.Contract(STAKING_ABI, STAKING_CONTRACT);
+                const amountInWei = web3.utils.toWei(amount, 'ether');
+                
+                // Mock transaction - in a real app, this would send an actual transaction
+                console.log(`Staking ${amount} ${selectedToken === WMON_ADDRESS ? 'WMON' : 'GMON'}...`);
+                
+                // In a real app:
+                // await stakingContract.methods.stake(amountInWei, selectedToken)
+                //     .send({ from: connectedAddress });
+                
+                addTxToHistory('stake', amount, selectedToken === WMON_ADDRESS ? 'WMON' : 'GMON');
+                alert('Staking successful!');
+                
+                // Update balances
+                updateBalances();
+                
+            } catch (error) {
+                console.error("Staking failed:", error);
+                alert('Staking failed. See console for details.');
+            }
+        }
+        
+        // Unstake tokens
+        async function unstakeToken() {
+            if (!connectedAddress) {
+                alert('Please connect your wallet first');
+                return;
+            }
+            
+            const amountInput = selectedToken === WMON_ADDRESS ? wmonAmount : gmonAmount;
+            const amount = amountInput.value;
+            
+            if (!amount || isNaN(amount) || amount <= 0) {
+                alert('Please enter a valid amount');
+                return;
+            }
+            
+            try {
+                const stakingContract = new web3.eth.Contract(STAKING_ABI, STAKING_CONTRACT);
+                const amountInWei = web3.utils.toWei(amount, 'ether');
+                
+                // Mock transaction - in a real app, this would send an actual transaction
+                console.log(`Unstaking ${amount} ${selectedToken === WMON_ADDRESS ? 'WMON' : 'GMON'}...`);
+                
+                // In a real app:
+                // await stakingContract.methods.unstake(amountInWei, selectedToken)
+                //     .send({ from: connectedAddress });
+                
+                addTxToHistory('unstake', amount, selectedToken === WMON_ADDRESS ? 'WMON' : 'GMON');
+                alert('Unstaking successful!');
+                
+                // Update balances
+                updateBalances();
+                
+            } catch (error) {
+                console.error("Unstaking failed:", error);
+                alert('Unstaking failed. See console for details.');
+            }
+        }
+        
+        // Add transaction to history
+        function addTxToHistory(type, amount, token) {
+            const txItem = document.createElement('div');
+            txItem.className = 'bg-gray-800 px-4 py-3 rounded-lg flex justify-between items-center';
+            
+            const txType = document.createElement('span');
+            
+            let typeText, typeClass;
+            if (type === 'approve') {
+                typeText = `Approved ${amount} ${token}`;
+                typeClass = 'text-blue-400';
+            } else if (type === 'stake') {
+                typeText = `Staked ${amount} ${token}`;
+                typeClass = 'text-green-400';
+            } else {
+                typeText = `Unstaked ${amount} ${token}`;
+                typeClass = 'text-cyan-400';
+            }
+            
+            txType.textContent = typeText;
+            txType.className = typeClass;
+            
+            const txTime = document.createElement('span');
+            txTime.className = 'text-gray-400 text-xs';
+            txTime.textContent = new Date().toLocaleTimeString();
+            
+            txItem.appendChild(txType);
+            txItem.appendChild(txTime);
+            
+            // Add to beginning of history
+            if (txHistory.firstChild) {
+                txHistory.insertBefore(txItem, txHistory.firstChild);
+            } else {
+                txHistory.appendChild(txItem);
+            }
+            
+            // Remove placeholder if it exists
+            const placeholders = txHistory.querySelectorAll('.animate-pulse');
+            placeholders.forEach(el => el.remove());
+        }
+        
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
